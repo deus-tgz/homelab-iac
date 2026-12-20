@@ -1,0 +1,15 @@
+services:
+  gitea:
+    image: gitea/gitea:1.22-rootless
+    container_name: gitea
+    restart: unless-stopped
+    environment:
+      - GITEA__database__DB_TYPE=sqlite3
+      - GITEA__server__ROOT_URL=http://192.168.0.38:3000/
+      - GITEA__server__SSH_PORT=2222
+      - GITEA__actions__ENABLED=true
+    volumes:
+      - /opt/docker-local/gitea:/var/lib/gitea:z
+    ports:
+      - "3000:3000"
+      - "2222:2222"

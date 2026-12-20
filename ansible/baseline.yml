@@ -1,0 +1,184 @@
+---
+- name: Rocky Linux 9 Baseline & CIS Level 1 Hardening
+  hosts: rocky_servers
+  become: true
+
+  vars:
+    allowed_metrics_subnet: "192.168.0.0/24"
+    node_exporter_version: "1.8.2"
+    gh_host: "github.com"
+
+  tasks:
+    - name: Update all installed packages to latest security patches
+      ansible.builtin.dnf:
+        name: "*"
+        state: latest
+        update_cache: true
+
+    - name: Install EPEL repository first
+      ansible.builtin.dnf:
+        name: epel-release
+        state: present
+
+    - name: Install baseline admin utilities
+      ansible.builtin.dnf:
+        name:
+          - vim
+          - curl
+          - wget
+          - jq
+          - tar
+          - policycoreutils-python-utils
+          - dnf-automatic
+          - firewalld
+          - fail2ban
+        state: present
+
+    - name: Configure dnf-automatic for daily security updates
+      ansible.builtin.lineinfile:
+        path: /etc/dnf/automatic.conf
+        regexp: "^{{ item.key }} ="
+        line: "{{ item.key }} = {{ item.value }}"
+      loop:
+        - { key: "upgrade_type", value: "security" }
+        - { key: "apply_updates", value: "yes" }
+
+    - name: Enable and start dnf-automatic timer
+      ansible.builtin.systemd:
+        name: dnf-automatic.timer
+        enabled: true
+        state: started
+
+    - name: Enforce SELinux policy (CIS 1.6)
+      ansible.posix.selinux:
+        policy: targeted
+        state: enforcing
+
+    - name: Apply CIS kernel and network sysctl hardening (CIS 3.3)
+      ansible.posix.sysctl:
+        name: "{{ item.key }}"
+        value: "{{ item.value }}"
+        sysctl_file: /etc/sysctl.d/99-cis-hardening.conf
+        reload: true
+      loop:
+        - { key: "net.ipv4.conf.all.accept_redirects", value: "0" }
+        - { key: "net.ipv4.conf.default.accept_redirects", value: "0" }
+        - { key: "net.ipv4.conf.all.send_redirects", value: "0" }
+        - { key: "net.ipv4.conf.default.send_redirects", value: "0" }
+        - { key: "net.ipv4.conf.all.accept_source_route", value: "0" }
+        - { key: "net.ipv4.conf.default.accept_source_route", value: "0" }
+        - { key: "net.ipv4.conf.all.log_martians", value: "1" }
+        - { key: "net.ipv4.icmp_echo_ignore_broadcasts", value: "1" }
+        - { key: "net.ipv4.tcp_syncookies", value: "1" }
+        - { key: "kernel.randomize_va_space", value: "2" }
+        - { key: "kernel.dmesg_restrict", value: "1" }
+        - { key: "fs.suid_dumpable", value: "0" }
+
+    - name: Deploy CIS SSH daemon hardening drop-in (CIS 5.2)
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/99-cis-hardening.conf
+        owner: root
+        group: root
+        mode: "0600"
+        content: |
+          PermitRootLogin no
+          PasswordAuthentication no
+          PermitEmptyPasswords no
+          ChallengeResponseAuthentication no
+          PubkeyAuthentication yes
+          X11Forwarding no
+          AllowTcpForwarding no
+          MaxAuthTries 3
+          MaxSessions 4
+          ClientAliveInterval 300
+          ClientAliveCountMax 2
+          LoginGraceTime 60
+      notify: Restart sshd
+
+    - name: Ensure firewalld is enabled and running
+      ansible.builtin.systemd:
+        name: firewalld
+        enabled: true
+        state: started
+
+    - name: Allow SSH in firewalld
+      ansible.posix.firewalld:
+        service: ssh
+        permanent: true
+        state: enabled
+        immediate: true
+
+    - name: Allow Prometheus node_exporter from LAN subnet only
+      ansible.posix.firewalld:
+        rich_rule: 'rule family="ipv4" source address="{{ allowed_metrics_subnet }}" port protocol="tcp" port="9100" accept'
+        permanent: true
+        state: enabled
+        immediate: true
+
+    - name: Enable fail2ban for SSH brute-force protection
+      ansible.builtin.systemd:
+        name: fail2ban
+        enabled: true
+        state: started
+
+    - name: Create node_exporter system user
+      ansible.builtin.user:
+        name: node_exporter
+        system: true
+        shell: /sbin/nologin
+        create_home: false
+
+    - name: Download and install Prometheus node_exporter
+      ansible.builtin.unarchive:
+        src: "https://{{ gh_host }}/prometheus/node_exporter/releases/download/v{{ node_exporter_version }}/node_exporter-{{ node_exporter_version }}.linux-amd64.tar.gz"
+        dest: /tmp
+        remote_src: true
+        creates: "/tmp/node_exporter-{{ node_exporter_version }}.linux-amd64/node_exporter"
+
+    - name: Copy node_exporter binary into /usr/local/bin
+      ansible.builtin.copy:
+        src: "/tmp/node_exporter-{{ node_exporter_version }}.linux-amd64/node_exporter"
+        dest: /usr/local/bin/node_exporter
+        remote_src: true
+        owner: node_exporter
+        group: node_exporter
+        mode: "0755"
+
+    - name: Restore SELinux context on node_exporter binary
+      ansible.builtin.command: restorecon -v /usr/local/bin/node_exporter
+      changed_when: false
+
+    - name: Create systemd service for node_exporter
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/node_exporter.service
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Prometheus Node Exporter
+          After=network-online.target
+          Wants=network-online.target
+
+          [Service]
+          User=node_exporter
+          Group=node_exporter
+          Type=simple
+          ExecStart=/usr/local/bin/node_exporter
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: Reload systemd and start node_exporter
+
+  handlers:
+    - name: Restart sshd
+      ansible.builtin.systemd:
+        name: sshd
+        state: restarted
+
+    - name: Reload systemd and start node_exporter
+      ansible.builtin.systemd:
+        name: node_exporter
+        daemon_reload: true
+        enabled: true
+        state: started

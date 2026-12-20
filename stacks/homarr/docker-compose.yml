@@ -1,0 +1,13 @@
+services:
+  homarr:
+    container_name: homarr
+    image: ghcr.io/homarr-labs/homarr:latest
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /opt/docker-local/homarr/appdata:/appdata
+    environment:
+      - TZ=America/Chicago
+      - SECRET_ENCRYPTION_KEY=${ENC_KEY}
+    ports:
+      - "7575:7575"

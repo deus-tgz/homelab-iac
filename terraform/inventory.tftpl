@@ -1,0 +1,7 @@
+[rocky_servers]
+%{ for name, vm in vms ~}
+${name} ansible_host=${[for ip in flatten(vm.ipv4_addresses) : ip if ip != "127.0.0.1" && !startswith(ip, "169.254.")][0]} ansible_user=devops
+%{ endfor ~}
+
+[rocky_servers:vars]
+ansible_python_interpreter=/usr/bin/python3

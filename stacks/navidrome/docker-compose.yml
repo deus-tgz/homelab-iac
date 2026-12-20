@@ -1,0 +1,14 @@
+services:
+  navidrome:
+    image: deluan/navidrome:latest
+    container_name: navidrome
+    ports:
+      - "4533:4533"
+    restart: unless-stopped
+    environment:
+      - PUID=1024
+      - PGID=100
+      - TZ=America/Chicago
+    volumes:
+      - /opt/docker-local/navidrome:/data
+      - /mnt/nas/Media/music:/music:ro

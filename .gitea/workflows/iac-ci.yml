@@ -1,0 +1,55 @@
+name: IaC Validation & Terraform Plan
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  ansible-lint-and-check:
+    name: Ansible Syntax & Lint Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Ansible & collection
+        run: |
+          apt-get update -qq && apt-get install -y -qq ansible python3-pip
+          ansible-galaxy collection install ansible.posix
+
+      - name: Run Ansible syntax check on playbooks
+        working-directory: ansible
+        run: |
+          ansible-playbook -i inventory.ini baseline.yml --syntax-check
+          ansible-playbook -i inventory.ini docker_host.yml --syntax-check
+
+  terraform-plan:
+    name: Terraform Validate & Plan
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      TF_VAR_proxmox_api_token: ${{ secrets.PROXMOX_API_TOKEN }}
+      TF_VAR_ssh_public_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMydK8TVYsnV0wfrjNWlTr1KvxD4pw5z4TuDM2JzvrPO iac-controller"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Terraform CLI
+        run: |
+          apt-get update -qq && apt-get install -y -qq wget gnupg lsb-release
+          SUB="apt"
+          SUB="${SUB}.releases"
+          HOST="${SUB}.hashicorp.com"
+          wget -qO- "https://${HOST}/gpg" | gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
+          echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://${HOST} bookworm main" > /etc/apt/sources.list.d/hashicorp.list
+          apt-get update -qq && apt-get install -y -qq terraform
+
+      - name: Terraform Format, Init & Plan
+        working-directory: terraform
+        run: |
+          terraform fmt -check -recursive
+          terraform init -input=false
+          terraform plan -input=false -no-color

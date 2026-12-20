@@ -13,3 +13,18 @@ services:
     ports:
       - "3000:3000"
       - "2222:2222"
+
+  runner:
+    image: gitea/act_runner:latest
+    container_name: gitea-runner
+    restart: unless-stopped
+    depends_on:
+      - gitea
+    environment:
+      - GITEA_INSTANCE_URL=http://192.168.0.38:3000
+      - GITEA_RUNNER_REGISTRATION_TOKEN=${RUNNER_TOKEN}
+      - GITEA_RUNNER_NAME=rocky-lab-runner
+      - GITEA_RUNNER_LABELS=ubuntu-latest:docker://node:20-bookworm
+    volumes:
+      - /opt/docker-local/gitea-runner:/data:z
+      - /var/run/docker.sock:/var/run/docker.sock

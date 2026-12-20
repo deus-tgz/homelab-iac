@@ -41,11 +41,11 @@ resource "proxmox_virtual_environment_vm" "nodes" {
   dynamic "hostpci" {
     for_each = each.key == "rocky-prod-01" ? [1] : []
     content {
-      device = "hostpci0"
+      device  = "hostpci0"
       mapping = "igpu"
-      pcie   = false
-      rombar = true
-      xvga   = false
+      pcie    = false
+      rombar  = true
+      xvga    = false
     }
   }
 

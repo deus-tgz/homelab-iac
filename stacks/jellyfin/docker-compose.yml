@@ -1,0 +1,17 @@
+services:
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
+    user: 1024:1024
+    group_add:
+      - "39"
+      - "105"
+      - "100"
+    network_mode: "host"
+    volumes:
+      - /opt/docker-local/jellyfin-config:/config
+      - /opt/docker-local/jellyfin-cache:/cache
+      - /mnt/nas/Media:/media
+    devices:
+      - /dev/dri:/dev/dri
+    restart: unless-stopped

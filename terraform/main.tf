@@ -38,6 +38,17 @@ resource "proxmox_virtual_environment_vm" "nodes" {
     model  = "virtio"
   }
 
+  dynamic "hostpci" {
+    for_each = each.key == "rocky-prod-01" ? [1] : []
+    content {
+      device = "hostpci0"
+      mapping = "igpu"
+      pcie   = false
+      rombar = true
+      xvga   = false
+    }
+  }
+
   initialization {
     ip_config {
       ipv4 {

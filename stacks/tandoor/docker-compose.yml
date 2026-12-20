@@ -1,0 +1,16 @@
+services:
+  web_recipes:
+    container_name: tandoor-web
+    restart: unless-stopped
+    image: vabene1111/recipes
+    ports:
+      - "6080:80"
+    volumes:
+      - /opt/docker-local/tandoor-sqlite:/opt/recipes/db
+      - /opt/docker-local/tandoor-staticfiles:/opt/recipes/staticfiles
+      - /mnt/nas/tandoor/mediafiles:/opt/recipes/mediafiles
+    environment:
+      - SECRET_KEY=${SECRET_KEY}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS}
+      - DB_ENGINE=django.db.backends.sqlite3
+      - POSTGRES_DB=/opt/recipes/db/db.sqlite3

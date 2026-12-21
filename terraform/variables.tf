@@ -35,9 +35,16 @@ variable "vms" {
     "rocky-prod-01" = {
       vm_id   = 202
       cores   = 4
-      memory  = 16384
-      disk_gb = 32
+      memory  = 10240
+      disk_gb = 40
       ip_cidr = "192.168.0.50/24"
+    }
+    "rocky-obs-01" = {
+      vm_id   = 203
+      cores   = 2
+      memory  = 2048
+      disk_gb = 30
+      ip_cidr = "192.168.0.51/24"
     }
   }
 }

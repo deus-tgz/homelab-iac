@@ -24,3 +24,19 @@ groups:
           severity: warning
         annotations:
           summary: "Root filesystem >85% full on {{ $labels.instance }}"
+
+      - alert: TailscaleRouterDown
+        expr: tailscale_running == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Tailscale subnet router on {{ $labels.instance }} is not running"
+
+      - alert: TailscaleSubnetRouteMissing
+        expr: tailscale_subnet_route_advertised == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "192.168.0.0/24 is no longer advertised by Tailscale on {{ $labels.instance }}"

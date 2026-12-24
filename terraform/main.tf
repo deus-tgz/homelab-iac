@@ -19,10 +19,12 @@ resource "proxmox_virtual_environment_vm" "nodes" {
   cpu {
     cores = each.value.cores
     type  = "host"
+    units = each.value.cpu_units
   }
 
   memory {
     dedicated = each.value.memory
+    floating  = each.value.floating
   }
 
   disk {

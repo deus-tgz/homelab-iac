@@ -1,7 +1,7 @@
 variable "proxmox_endpoint" {
   description = "Proxmox VE API URL"
   type        = string
-  default     = "https://192.168.0.137:8006/"
+  default     = "https://192.168.0.137"
 }
 
 variable "proxmox_api_token" {
@@ -18,33 +18,41 @@ variable "ssh_public_key" {
 variable "vms" {
   description = "Map of VMs to clone from the Rocky 9 template"
   type = map(object({
-    vm_id   = number
-    cores   = number
-    memory  = number
-    disk_gb = number
-    ip_cidr = string
+    vm_id     = number
+    cores     = number
+    cpu_units = number
+    memory    = number
+    floating  = number
+    disk_gb   = number
+    ip_cidr   = string
   }))
   default = {
     "rocky-lab-01" = {
-      vm_id   = 201
-      cores   = 2
-      memory  = 2048
-      disk_gb = 20
-      ip_cidr = "dhcp"
+      vm_id     = 201
+      cores     = 2
+      cpu_units = 512
+      memory    = 4096
+      floating  = 2048
+      disk_gb   = 20
+      ip_cidr   = "dhcp"
     }
     "rocky-prod-01" = {
-      vm_id   = 202
-      cores   = 4
-      memory  = 10240
-      disk_gb = 40
-      ip_cidr = "192.168.0.50/24"
+      vm_id     = 202
+      cores     = 4
+      cpu_units = 1024
+      memory    = 10240
+      floating  = 0
+      disk_gb   = 40
+      ip_cidr   = "192.168.0.50/24"
     }
     "rocky-obs-01" = {
-      vm_id   = 203
-      cores   = 2
-      memory  = 2048
-      disk_gb = 30
-      ip_cidr = "192.168.0.51/24"
+      vm_id     = 203
+      cores     = 2
+      cpu_units = 1024
+      memory    = 3072
+      floating  = 0
+      disk_gb   = 30
+      ip_cidr   = "192.168.0.51/24"
     }
   }
 }

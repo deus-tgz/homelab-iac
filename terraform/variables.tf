@@ -1,7 +1,7 @@
 variable "proxmox_endpoint" {
   description = "Proxmox VE API URL"
   type        = string
-  default     = "https://192.168.0.137"
+  default     = "https://192.168.0.137:8006"
 }
 
 variable "proxmox_api_token" {

@@ -17,7 +17,9 @@ jobs:
       - name: Install Ansible & collection
         run: |
           apt-get update -qq && apt-get install -y -qq ansible python3-pip
-          ansible-galaxy collection install ansible.posix
+          ansible-galaxy collection list ansible.posix >/dev/null 2>&1 \
+            || ansible-galaxy collection install ansible.posix
+
 
       - name: Run Ansible syntax check on playbooks
         working-directory: ansible

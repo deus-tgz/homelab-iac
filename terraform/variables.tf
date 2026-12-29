@@ -42,7 +42,7 @@ variable "vms" {
       cpu_units = 1024
       memory    = 10240
       floating  = 0
-      disk_gb   = 40
+      disk_gb   = 64
       ip_cidr   = "192.168.0.50/24"
     }
     "rocky-obs-01" = {

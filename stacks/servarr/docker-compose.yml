@@ -14,6 +14,9 @@ services:
       - "8191:8191" # flaresolverr
       - "7878:7878" # radarr
       - "8686:8686" # lidarr
+      - "5030:5030"   # slskd HTTP web UI
+      - "5031:5031"   # slskd HTTPS web UI
+      - "50300:50300" # slskd incoming Soulseek peer transfers
     volumes:
       - /opt/docker-local/gluetun-config:/gluetun
     environment:
@@ -124,4 +127,47 @@ services:
       - /tmp:size=256M,mode=1777
     depends_on:
       - gluetun
+    restart: unless-stopped
+
+  slskd:
+    image: slskd/slskd:latest
+    container_name: slskd
+    network_mode: "service:gluetun"
+    user: "1024:100"
+    environment:
+      - TZ=America/Chicago
+      - SLSKD_UMASK=022
+      - SLSKD_REMOTE_CONFIGURATION=true
+      - SLSKD_SLSK_USERNAME=${SLSK_USERNAME}
+      - SLSKD_SLSK_PASSWORD=${SLSK_PASSWORD}
+      - SLSKD_USERNAME=${SLSKD_WEB_USERNAME}
+      - SLSKD_PASSWORD=${SLSKD_WEB_PASSWORD}
+      - SLSKD_DOWNLOADS_DIR=/downloads/complete
+      - SLSKD_INCOMPLETE_DIR=/downloads/incomplete
+      - SLSKD_SHARED_DIR=/music
+    volumes:
+      - /opt/docker-local/slskd-config:/app
+      - /mnt/nas/downloads:/downloads
+      - /mnt/nas/Media/music:/music:ro
+    depends_on:
+      - gluetun
+    restart: unless-stopped
+
+  soularr:
+    image: mrusse08/soularr:latest
+    container_name: soularr
+    network_mode: "service:gluetun"
+    user: "1024:100"
+    environment:
+      - TZ=America/Chicago
+      - SCRIPT_INTERVAL=300
+      - LIDARR_API_KEY=${LIDARR_API_KEY}
+      - SLSKD_API_KEY=${SLSKD_API_KEY}
+    volumes:
+      - /opt/docker-local/soularr-config:/data
+      - /mnt/nas/downloads:/downloads
+    depends_on:
+      - gluetun
+      - lidarr
+      - slskd
     restart: unless-stopped
